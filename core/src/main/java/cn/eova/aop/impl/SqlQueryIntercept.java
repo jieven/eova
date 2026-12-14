@@ -41,8 +41,8 @@ public class SqlQueryIntercept extends MetaObjectIntercept {
         // 循环参数
         kv.set("user", ac.user);
 
-        // 解析查询值 + 用户值
-        sql = ExpUtil.parseSql(sql, kv);
+        // 解析查询值 + 用户值（view_sql 可能是 from/条件片段，不做 select 校验）
+        sql = ExpUtil.parseTxt(sql, kv);
 
         ac.sql = sql;
     }

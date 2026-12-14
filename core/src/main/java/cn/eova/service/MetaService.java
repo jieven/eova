@@ -230,7 +230,7 @@ public class MetaService extends BaseService {
             } else if (def.equalsIgnoreCase("UUID")) {
                 f.set("defaulter", UUID.randomUUID().toString().replaceAll("-", "").toUpperCase());
             } else {
-                f.set("defaulter", ExpUtil.parse(f.getStr("defaulter"), Kv.of("user", user)));
+                f.set("defaulter", ExpUtil.parseTxt(f.getStr("defaulter"), Kv.of("user", user)));
             }
         }
     }

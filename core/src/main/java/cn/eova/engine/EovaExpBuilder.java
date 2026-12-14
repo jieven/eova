@@ -78,7 +78,7 @@ public class EovaExpBuilder {
             return exp;
         }
         // 动态解析(主要是获取用户域数据)
-        return ExpUtil.parseSql(exp, Kv.of("user", this.user));
+        return ExpUtil.parseSelect(exp, Kv.of("user", this.user));
     }
 
     /**

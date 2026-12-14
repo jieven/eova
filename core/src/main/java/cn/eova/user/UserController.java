@@ -106,7 +106,7 @@ public class UserController extends BaseController {
         String key = "login_error" + loginId;
 
         Integer num = CacheKit.get(BaseCache.LOGIN_ERROR, key);
-        int max = x.conf.getInt("login_error_max", 10);
+        int max = x.conf.getInt("login_error_max", 3);
         if (num == null) {
             num = 0;
         }

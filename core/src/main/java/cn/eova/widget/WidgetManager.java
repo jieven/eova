@@ -168,10 +168,10 @@ public class WidgetManager {
         }
 
         // + 元对象过滤条件
-        where = SqlUtil.appendWhereCondition(where, ExpUtil.parseSql(object.getStr("filter"), Kv.of("user", user)));
+        where = SqlUtil.appendWhereCondition(where, ExpUtil.parseTxt(object.getStr("filter"), Kv.of("user", user)));
         // + 菜单过滤条件
         if (menu != null) {
-            where = SqlUtil.appendWhereCondition(where, ExpUtil.parseSql(menu.getStr("filter"), Kv.of("user", user)));
+            where = SqlUtil.appendWhereCondition(where, ExpUtil.parseTxt(menu.getStr("filter"), Kv.of("user", user)));
         }
 
         // + 查询条件

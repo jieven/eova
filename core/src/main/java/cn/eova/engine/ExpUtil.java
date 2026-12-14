@@ -6,8 +6,12 @@
 package cn.eova.engine;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import cn.eova.tools.EovaTool;
 import cn.eova.tools.x;
@@ -23,6 +27,16 @@ import com.jfinal.template.Engine;
 public class ExpUtil {
 
     /**
+     * user 属性访问：user.id / user.role.lv / user.company_id??0
+     */
+    private static final Pattern USER_ATTR = Pattern.compile("\\buser\\.([a-zA-Z_][\\w]*(?:\\.[a-zA-Z_][\\w]*)*)");
+
+    /**
+     * user 方法调用：user.execute( / user.getId(
+     */
+    private static final Pattern USER_METHOD = Pattern.compile("\\buser\\.[a-zA-Z_][\\w]*\\s*\\(");
+
+    /**
      * 字符串模版解析
      * @param template 字符串模版
      * @param pms 对象参数
@@ -35,31 +49,99 @@ public class ExpUtil {
 
         return Engine.use().getTemplateByString(template, true).renderToString(pms);
     }
-//
-//    public static String parse(String template, Kv kv) {
-//        if (x.isEmpty(template) || kv == null) {
-//            return template;
-//        }
-//
-//        return parse(template, kv);
-//    }
 
     /**
-     * SOL动态解析
+     * 动态查询SQL解析
+     * <pre>
+     * 安全约束：
+     * 1. 必须以 select 开头
+     * 2. #(user.xxx) 属性须在配置 eova.sec.user.attr 白名单内
+     * </pre>
      * @param exp
      * @param kv
      * @return
      */
-    public static String parseSql(String exp, Kv kv) {
+    public static String parseSelect(String exp, Kv kv) {
         if (x.isEmpty(exp)) {
             return exp;
         }
 
+        exp = normalize(exp);
+
+        // 1. 必须是 select 开头
+        checkSelect(exp);
+        // 2. user 属性白名单
+        checkUserAttrWhitelist(exp);
+
+        return render(exp, kv);
+    }
+
+    /**
+     * 动态文本解析（filter / view / defaulter 等，不以 select 开头）
+     * 仅做 user 属性白名单校验
+     */
+    public static String parseTxt(String exp, Kv kv) {
+        if (x.isEmpty(exp)) {
+            return exp;
+        }
+
+        exp = normalize(exp);
+        checkUserAttrWhitelist(exp);
+
+        return render(exp, kv);
+    }
+
+    private static String render(String template, Kv kv) {
+        if (kv == null) {
+            return template;
+        }
+        return Engine.use().getTemplateByString(template, true).renderToString(kv);
+    }
+
+    private static String normalize(String exp) {
         exp = exp.replace("\n\t", "");
         exp = exp.replace("\r", "");
         exp = exp.replace("\t", " ");
+        return exp;
+    }
 
-        return parse(exp, kv);
+    /**
+     * SQL 必须以 "select " 开头（select + 空格）
+     */
+    private static void checkSelect(String exp) {
+        String s = exp.trim();
+        if (!s.regionMatches(true, 0, "select ", 0, 7)) {
+            throw new RuntimeException("非法SQL表达式,必须以SELECT+空格开头");
+        }
+    }
+
+    /**
+     * 校验模板中 user 可访问属性是否在白名单内
+     * 配置：eova.sec.user.attr = id,rid,role.lv,company_id,name
+     */
+    private static void checkUserAttrWhitelist(String exp) {
+        if (USER_METHOD.matcher(exp).find()) {
+            throw new RuntimeException("非法表达式,禁止调用user方法");
+        }
+
+        String conf = x.conf.get("eova.sec.user.attr", "id,name,rid,role.lv,company_id,org_id");
+        Set<String> allow = new HashSet<>();
+        if (!x.isEmpty(conf)) {
+            for (String a : conf.split(",")) {
+                String attr = a.trim();
+                if (!attr.isEmpty()) {
+                    allow.add(attr);
+                }
+            }
+        }
+
+        Matcher m = USER_ATTR.matcher(exp);
+        while (m.find()) {
+            String path = m.group(1);
+            if (!allow.contains(path)) {
+                throw new RuntimeException("非法表达式,user属性不在白名单: " + path);
+            }
+        }
     }
 
     /**
