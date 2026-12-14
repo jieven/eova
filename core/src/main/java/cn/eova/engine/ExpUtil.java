@@ -124,7 +124,7 @@ public class ExpUtil {
             throw new RuntimeException("非法表达式,禁止调用user方法");
         }
 
-        String conf = x.conf.get("eova.sec.user.attr", "id,name,rid,role.lv,company_id,org_id");
+        String conf = x.conf.get("eova.sec.user.attr", "id,name,rid,role.lv,companyId,orgId");
         Set<String> allow = new HashSet<>();
         if (!x.isEmpty(conf)) {
             for (String a : conf.split(",")) {
