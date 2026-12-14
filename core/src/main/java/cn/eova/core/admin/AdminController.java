@@ -5,8 +5,6 @@
  */
 package cn.eova.core.admin;
 
-import java.util.Map;
-
 import cn.eova.common.base.BaseController;
 import cn.eova.common.utils.web.WebUtil;
 import cn.eova.config.EovaConfig;
@@ -16,7 +14,6 @@ import cn.eova.service.biz;
 import cn.eova.tools.x;
 import com.alibaba.fastjson.JSONObject;
 import com.jfinal.aop.Before;
-import com.jfinal.aop.Clear;
 import com.jfinal.kit.Ret;
 
 /**
@@ -111,27 +108,4 @@ public class AdminController extends BaseController {
         renderJson(Ret.ok().set("name", user.getStr(NAME)));
     }
 
-    // 查看当前运行时配置
-    public void showRuntimeConfig() {
-        Map<String, String> map = x.conf.getProps();
-        StringBuilder sb = new StringBuilder("<h4>配置项总数:" + map.size() + "</h4>");
-        map.forEach((k, v) -> {
-            sb.append(String.format("<b>%s</b> = %s<hr>", k, v));
-        });
-
-        renderHtml(sb.toString());
-    }
-
-
-    // 查看当前用户数据 仅开发环境可查看
-    @Clear
-    public void showUserData() {
-        if (!x.conf.get("env").equalsIgnoreCase("DEV")) {
-            renderText("仅开发环境可查看用户数据");
-            return;
-        }
-        StringBuilder sb = new StringBuilder();
-
-        renderJson(getUser());
-    }
 }

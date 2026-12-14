@@ -101,20 +101,24 @@ public class UserController extends BaseController {
         }
 
         String ip = WebUtil.getRealIp(getRequest());
+
+        // 登录错误次数限制
+        String key = "login_error" + loginId;
+
+        Integer num = CacheKit.get(BaseCache.LOGIN_ERROR, key);
+        int max = x.conf.getInt("login_error_max", 10);
+        if (num == null) {
+            num = 0;
+        }
+
+        if (num >= max) {
+            x.log.error(String.format("用户登录错误超过限制次数, 用户:%s IP:%s", loginId, ip));
+            NO("登录错误次数过多, 请1小时后再试");
+            return;
+        }
+
         Ret ret = biz.login.login(loginId, loginPwd, keepLogin, ip);
         if (ret.isFail()) {
-            // 登录错误次数限制
-            String key = "login_error" + loginId;
-            int max = x.conf.getInt("login_error_max", 10);
-            Integer num = CacheKit.get(BaseCache.LOGIN_ERROR, key);
-            if (num == null) {
-                num = 0;
-            }
-            if (num >= max) {
-                x.log.error(String.format("用户登录错误超过限制次数, 用户:%s IP:%s", loginId, ip));
-                NO("登录错误次数过多, 请1小时后再试");
-                return;
-            }
 
             CacheKit.put(BaseCache.LOGIN_ERROR, key, num + 1);
 
