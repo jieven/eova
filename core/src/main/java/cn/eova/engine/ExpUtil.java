@@ -109,9 +109,9 @@ public class ExpUtil {
      * SQL 必须以 "select " 开头（select + 空格）
      */
     private static void checkSelect(String exp) {
-        String s = exp.trim();
+        String s = exp.trim().toLowerCase();
         if (!s.regionMatches(true, 0, "select ", 0, 7)) {
-            throw new RuntimeException("非法SQL表达式,必须以SELECT+空格开头");
+            throw new RuntimeException("非法SQL查询表达式");
         }
     }
 

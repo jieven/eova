@@ -197,8 +197,13 @@ public class UserController extends BaseController {
 
     }
 
-    // 用户管理>重置密码
+    // 用户管理>重置密码 （仅超管可使用）
     public void reset() {
+        if (!getUser().isAdmin()) {
+            // 其他业务需要重置密码，需要根据业务安全等级自定义修改密码安全策略。
+            NO("仅超管可以重置密码");
+            return;
+        }
         Integer id = getInt("id");
         String val = get("val");
         if (x.isEmpty(val)) {
@@ -220,11 +225,10 @@ public class UserController extends BaseController {
 
     // 首页>修改密码
     public void password() {
-//        renderBeetl("/eova/updatePwd.html");
         render("/eova/user/password/app.html");
     }
 
-    // 首页>修改密码
+    // 首页>修改密码 （通过旧密码修改当前用户密码）
     public void doPassword() {
         String oldPwd = get("oldPwd");
         String newPwd = get("newPwd");
