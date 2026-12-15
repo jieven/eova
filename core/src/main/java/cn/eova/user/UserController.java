@@ -106,7 +106,7 @@ public class UserController extends BaseController {
         String key = "login_error" + loginId;
 
         Integer num = CacheKit.get(BaseCache.LOGIN_ERROR, key);
-        int max = x.conf.getInt("login_error_max", 3);
+        int max = x.conf.getInt("login_error_max", 5);
         if (num == null) {
             num = 0;
         }
@@ -127,6 +127,7 @@ public class UserController extends BaseController {
         }
 
         User user = (User) ret.get(LoginService.USER); // 用户:id, rid, 帐号
+
         // 用户角色一个权限都没有(角色异常或角色无授权)
         if (x.isEmpty(user.get("auths"))) {
             NO("您暂未获得任何功能授权, 请联系管理员!");
