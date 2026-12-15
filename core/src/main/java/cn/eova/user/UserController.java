@@ -210,8 +210,9 @@ public class UserController extends BaseController {
             renderJson(new Easy("密码不能为空！"));
             return;
         }
-        if (val.length() < 6) {
-            renderJson(new Easy("密码不能少于6位！"));
+        String strengthMsg = checkPwdStrength(val);
+        if (strengthMsg != null) {
+            renderJson(new Easy(strengthMsg));
             return;
         }
 
@@ -244,6 +245,17 @@ public class UserController extends BaseController {
             return;
         }
 
+        // 密码强度：字母+数字+特殊，8–32位
+        String strengthMsg = checkPwdStrength(newPwd);
+        if (strengthMsg != null) {
+            NO(strengthMsg);
+            return;
+        }
+        if (newPwd.equals(oldPwd)) {
+            NO("新密码不能与旧密码相同");
+            return;
+        }
+
         String userDs = x.conf.get("login.user.ds", Ds.EOVA);
         String userTable = x.conf.get("login.user.table", "eova_user");
         String userId = x.conf.get("login.user.id", "id");
@@ -270,6 +282,33 @@ public class UserController extends BaseController {
         Db.use(userDs).update(userTable, r);
 
         OK();
+    }
+
+    /**
+     * 密码强度：长度 8–32，须同时包含字母、数字、特殊字符
+     * @return 不通过时返回错误信息，通过返回 null
+     */
+    private String checkPwdStrength(String pwd) {
+        if (pwd == null || pwd.length() < 8 || pwd.length() > 32) {
+            return "密码长度须为8–32位";
+        }
+        boolean hasLetter = false;
+        boolean hasDigit = false;
+        boolean hasSpecial = false;
+        for (int i = 0; i < pwd.length(); i++) {
+            char c = pwd.charAt(i);
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+                hasLetter = true;
+            } else if (c >= '0' && c <= '9') {
+                hasDigit = true;
+            } else {
+                hasSpecial = true;
+            }
+        }
+        if (!hasLetter || !hasDigit || !hasSpecial) {
+            return "密码须同时包含字母、数字和特殊字符";
+        }
+        return null;
     }
 
     private void initI18N() {
