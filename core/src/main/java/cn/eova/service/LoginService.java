@@ -321,6 +321,10 @@ public class LoginService {
         }
 
         User user = (User) ret.get(USER);
+        if (user.isAdmin() && !loginAdminIpWhiteList(ip)) {
+            LogKit.error("超管登录IP不在白名单, uid=" + user.getId() + ", ip=" + ip);
+            return Ret.fail("当前IP未授信，禁止登录超管");
+        }
 
         int sessionMin = x.conf.getInt("login.user.session", 120);// 单位分钟， 默认2小时
         // 如果用户勾选保持登录，过期时间为 1 年，否则为默认值
@@ -365,7 +369,12 @@ public class LoginService {
         }
 
         User user = findUserByUid(session.getUid());
-        if (user != null) {//  && user.getStatus()
+        if (user != null) {
+            // 未授信，不允许自动登录超管
+            if (user.isAdmin() && !loginAdminIpWhiteList(ip)) {
+                LogKit.error("超管登录IP不在白名单, uid=" + user.getId() + ", ip=" + ip);
+                return null;
+            }
             user.put(SID, sid); // 备份SID
             CacheKit.put(BaseCache.LOGIN, sid, user);
 
@@ -469,4 +478,27 @@ public class LoginService {
     private void deleteSession(String uid) {
         Db.use(Ds.EOVA).delete("DELETE FROM eova_session where user_id = ?", uid);
     }
+
+    /**
+     * 超管IP白名单
+     * @param ip 客户端真实IP
+     * @return 允许登录
+     */
+    public boolean loginAdminIpWhiteList(String ip) {
+        if (x.isEmpty(ip)) {
+            return false;
+        }
+        // IPv6 本机简写统一
+        if ("::1".equals(ip)) {
+            ip = "0:0:0:0:0:0:0:1";
+        }
+        String ips = x.conf.get("login.sa.whitelist", "127.0.0.1,0:0:0:0:0:0:0:1");
+        for (String allow : ips.split(",")) {
+            if (ip.equals(allow.trim())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
 }
